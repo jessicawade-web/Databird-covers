@@ -354,8 +354,8 @@
     '.dbng-chip[aria-pressed="true"]{background:#1b1a17;color:#fff}',
     '.dbng-go{font:inherit;font-size:16px;font-weight:700;padding:13px 22px;border:0;border-radius:8px;background:#c4552f;color:#fff;cursor:pointer;margin:0}',
     '.dbng-go:hover{background:#a8441f}',
-    '.dbng-results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 0;padding:0;list-style:none}',
-    '.dbng-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 12px 14px;border:1px solid #e3ddd2;border-radius:10px;background:#f7f3ec;margin:0;min-height:54px}',
+    '.dbng ul.dbng-results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 0!important;padding:0!important;list-style:none!important}',
+    '.dbng li.dbng-item{list-style:none!important;margin:0!important;'+'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 12px 14px;border:1px solid #e3ddd2;border-radius:10px;background:#f7f3ec;min-height:54px}',
     '.dbng-name{font-size:17px;font-weight:600;line-height:1.3;margin:0;word-break:break-word}',
     '.dbng-tag{display:block;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#7a7266;margin-top:3px}',
     '.dbng-copy{flex:0 0 auto;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border:1px solid #1b1a17;border-radius:6px;background:#fff;color:#1b1a17;cursor:pointer;margin:0}',
@@ -364,7 +364,7 @@
     '.dbng-more{font:inherit;font-size:15px;font-weight:600;padding:10px 16px;border:1px solid #1b1a17;border-radius:8px;background:#fff;color:#1b1a17;cursor:pointer;margin:0}',
     '.dbng-check{font-size:14px;color:#1b1a17;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;font-family:inherit}',
     '.dbng-note{font-size:13px;line-height:1.5;color:#6b645a;margin:14px 0 0}',
-    '@media (max-width:640px){.dbng{padding:18px;box-shadow:3px 3px 0 #c4552f}.dbng-title{font-size:22px}.dbng-fields,.dbng-results{grid-template-columns:1fr}.dbng-go{width:100%}}'
+    '@media (max-width:640px){.dbng{padding:18px;box-shadow:3px 3px 0 #c4552f}.dbng-title{font-size:22px}.dbng-fields,.dbng ul.dbng-results{grid-template-columns:1fr}.dbng-go{width:100%}}'
   ].join('');
 
   function el(tag, cls, text) {
