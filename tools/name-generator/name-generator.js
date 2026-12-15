@@ -170,6 +170,7 @@
     if (/ & ?$/.test(name)) return '';
     return name;
   }
+  function poss(w) { return /s$/i.test(w) ? w + '’' : w + '’s'; }
   function sameLetter(list, word) {
     if (!word) return [];
     var c = word.charAt(0).toLowerCase();
@@ -209,50 +210,91 @@
     return true;
   }
 
+  // With a keyword, most names should use it; plain ideas fill the rest.
+  function choose(plain, withKw) {
+    if (withKw.length && Math.random() < 0.8) return pick(withKw)();
+    return pick(plain)();
+  }
+  // Does the keyword read as a person's name ("Maria", "Patel") rather than a word
+  // about the business ("tacos", "drain")? Only a capitalised word that is not in
+  // this niche's own word lists counts as a name.
+  function looksLikeName(raw, n) {
+    var t = (raw || '').trim();
+    if (!t || !/^[A-ZÀ-Þ]/.test(t)) return false;
+    var words = t.split(/\s+/);
+    if (words.length > 2) return false;
+    for (var i = 0; i < words.length; i++) {
+      if (!/^[A-ZÀ-Þ]/.test(words[i])) return false;
+    }
+    var vocab = ' ' + [].concat(n.core, n.ends, n.famEnd, n.adj, n.catchy, n.trade).join(' ').toLowerCase() + ' ';
+    var w0 = words[0].toLowerCase().replace(/s$/, '');
+    if (vocab.indexOf(' ' + w0) >= 0) return false;
+    return true;
+  }
+
   var MAKERS = {
-    classic: function (n, kw) {
+    classic: function (n, kw, town, isName) {
       var r = [
         function () { return join([pick(n.adj), pick(n.core), pick(n.ends)]); },
         function () { return join([pick(n.adj), pick(n.ends)]); },
         function () { return join(['The', pick(n.adj), pick(n.core)]); }
       ];
+      var k = [];
       if (kw) {
-        r.push(function () { return join([kw, pick(n.ends)]); });
-        r.push(function () { return join([kw, pick(n.core), pick(n.ends)]); });
-        r.push(function () { return join([pick(n.adj), kw, pick(n.ends)]); });
+        k.push(function () { return join([kw, pick(n.ends)]); });
+        k.push(function () { return join([kw, pick(n.core), pick(n.ends)]); });
+        if (isName) k.push(function () { return join([poss(kw), pick(n.core), pick(n.ends)]); });
+        if (!isName) k.push(function () { return join([pick(n.adj), kw, pick(n.ends)]); });
+        if (!isName) k.push(function () { return join(['The', pick(n.adj), kw]); });
       }
-      return pick(r)();
+      return choose(r, k);
     },
-    catchy: function (n, kw) {
+    catchy: function (n, kw, town, isName) {
       var r = [
         function () { return join([pick(n.catchy), '&', pick(n.catchy)]); },
         function () { return join([pick(n.catchy), pick(n.core)]); },
         function () { return join(['The', pick(n.catchy), pick(n.ends)]); },
         function () { return join([pick(n.catchy), pick(n.ends)]); }
       ];
-      if (kw) {
-        r.push(function () { return join([kw, '&', pick(n.catchy)]); });
-        r.push(function () { return join([kw, pick(n.catchy)]); });
-        r.push(function () {
+      var k = [];
+      if (kw && !isName) {
+        k.push(function () { return join([kw, '&', pick(n.catchy)]); });
+        k.push(function () { return join([pick(n.catchy), '&', kw]); });
+        k.push(function () {
           var al = sameLetter(n.catchy.concat(n.adj), kw);
-          return al.length ? join([pick(al), kw, pick(n.ends)]) : join([pick(n.catchy), kw]);
+          return al.length ? join([pick(al), kw, pick(n.ends)]) : join([pick(n.catchy), kw, pick(n.ends)]);
         });
       }
-      return pick(r)();
+      return choose(r, k);
     },
-    local: function (n, kw, town) {
+    local: function (n, kw, town, isName) {
       var place = town || pick(PLACES);
       var r = [
         function () { return join([place, pick(n.core), pick(n.ends)]); },
         function () { return join([place, pick(n.ends)]); },
         function () { return join([place, pick(n.adj), pick(n.ends)]); }
       ];
+      var k = [];
       if (kw) {
-        r.push(function () { return join([place, kw, pick(n.ends)]); });
+        k.push(isName
+          ? function () { return join([poss(kw), place, pick(n.ends)]); }
+          : function () { return join([place, kw, pick(n.ends)]); });
       }
-      return pick(r)();
+      return choose(r, k);
     },
-    family: function (n, kw) {
+    family: function (n, kw, town, isName) {
+      // A keyword that is not a name becomes the product: "Rivera’s Tacos".
+      if (kw && !isName) {
+        var sur = pick(SAMPLE_NAMES);
+        return pick([
+          function () { return join([poss(sur), kw]); },
+          function () { return join([poss(sur), kw, pick(n.ends)]); },
+          function () { return join([poss(sur), kw, pick(n.ends)]); },
+          function () { return join([sur, 'Family', kw, pick(n.ends)]); },
+          function () { return join([sur, '& Sons', kw]); },
+          function () { return join([sur, 'Brothers', kw, pick(n.ends)]); }
+        ])();
+      }
       var who = kw || pick(SAMPLE_NAMES);
       var r = [
         function () { return join([who, '& Sons', pick(n.famEnd)]); },
@@ -260,7 +302,7 @@
         function () { return join([who, 'Family', pick(n.famEnd)]); },
         function () { return join([who, 'Brothers', pick(n.famEnd)]); },
         function () { return join([who, pick(n.famEnd)]); },
-        function () { return join([who + '’s', pick(n.famEnd)]); },
+        function () { return join([poss(who), pick(n.famEnd)]); },
         function () {
           var other = pick(SAMPLE_NAMES.filter(function (x) { return x !== who; }));
           return join([who, '&', other, pick(n.famEnd)]);
@@ -271,7 +313,10 @@
     fun: function (n) { return pick(n.puns); }
   };
 
-  function generate(n, kw, town, style, exclude) {
+  function generate(n, kwRaw, townRaw, style, exclude) {
+    var kw = clean(kwRaw);
+    var town = clean(townRaw);
+    var isName = looksLikeName(kwRaw, n);
     var order = style === 'all' ? ['classic', 'catchy', 'local', 'family', 'fun', 'classic', 'catchy'] : [style];
     var out = [];
     var seen = {};
@@ -281,7 +326,7 @@
     while (out.length < PER_CLICK && tries < 400) {
       tries++;
       var s = order[out.length % order.length];
-      var name = s === 'fun' ? funPool.pop() : MAKERS[s](n, kw, town);
+      var name = s === 'fun' ? funPool.pop() : MAKERS[s](n, kw, town, isName);
       if (!name) {
         if (s === 'fun' && !funPool.length) { funPool = shuffle(n.puns); seen = {}; }
         continue;
@@ -433,8 +478,8 @@
 
     function run(reset) {
       if (reset) shown = {};
-      var res = generate(n, clean(kwIn.value), clean(townIn.value), style, shown);
-      if (res.length < 4) { shown = {}; res = generate(n, clean(kwIn.value), clean(townIn.value), style, {}); }
+      var res = generate(n, kwIn.value, townIn.value, style, shown);
+      if (res.length < 4) { shown = {}; res = generate(n, kwIn.value, townIn.value, style, {}); }
       list.innerHTML = '';
       res.forEach(function (r) {
         shown[r.name.toLowerCase()] = true;
@@ -499,6 +544,6 @@
 
   // Exposed for testing only.
   window.__dbngGenerate = function (slug, kw, town, style) {
-    return generate(NICHES[slug], clean(kw), clean(town), style || 'all', {});
+    return generate(NICHES[slug], kw, town, style || 'all', {});
   };
 })();
